@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTA 抽成損失試算 ｜ 虎之呼吸科技</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBF7F2;
+    --card:#FFFFFF;
+    --ink:#1C2B36;
+    --muted:#6B7A85;
+    --line:#ECE4DA;
+    --brand:#EA6A1E;
+    --brand-deep:#C24E12;
+    --loss:#C0392B;
+    --loss-soft:#FBEAE8;
+    --recover:#1E8A5B;
+    --recover-soft:#E6F3ED;
+    --track:#EFE7DD;
+    --shadow:0 1px 2px rgba(28,43,54,.04),0 8px 28px rgba(28,43,54,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+    padding:clamp(16px,4vw,44px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* header */
+  .head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .logo-dot{
+    width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--brand),var(--brand-deep));
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:900;font-size:20px;box-shadow:var(--shadow);
+  }
+  .brand-name{font-weight:700;letter-spacing:.02em;font-size:15px}
+  .brand-en{color:var(--muted);font-size:11px;letter-spacing:.28em;font-weight:500}
+  h1{
+    font-size:clamp(26px,4.6vw,42px);font-weight:900;letter-spacing:-.01em;
+    margin:22px 0 8px;line-height:1.18;
+  }
+  h1 .accent{color:var(--brand)}
+  .sub{color:var(--muted);font-size:15px;max-width:640px;margin-bottom:30px}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .panel-pad{padding:clamp(20px,3vw,28px)}
+
+  .eyebrow{
+    font-size:11px;letter-spacing:.22em;font-weight:700;color:var(--brand-deep);
+    text-transform:uppercase;margin-bottom:2px;display:block;
+  }
+  .panel h2{font-size:18px;font-weight:700;margin-bottom:4px}
+  .panel .hint{color:var(--muted);font-size:12.5px;margin-bottom:20px}
+
+  /* sliders */
+  .field{margin-bottom:19px}
+  .field:last-child{margin-bottom:0}
+  .field-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;gap:12px}
+  .field-label{font-size:14px;font-weight:500}
+  .field-val{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}
+  .field-val .u{font-size:11px;color:var(--muted);font-weight:500;margin-left:1px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;
+    background:var(--track);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--brand);box-shadow:0 2px 6px rgba(194,78,18,.3);
+    cursor:pointer;transition:transform .12s ease;
+  }
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.18)}
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--brand);
+    box-shadow:0 2px 6px rgba(194,78,18,.3);cursor:pointer;
+  }
+  input[type=range]:focus-visible{box-shadow:0 0 0 3px rgba(234,106,30,.28)}
+  .field.hl .field-val{color:var(--recover)}
+  .field.hl input[type=range]::-webkit-slider-thumb{border-color:var(--recover);box-shadow:0 2px 6px rgba(30,138,91,.3)}
+  .field.hl input[type=range]::-moz-range-thumb{border-color:var(--recover)}
+
+  /* results */
+  .headline{
+    background:var(--loss-soft);border:1px solid #F2D4CF;border-radius:14px;
+    padding:22px 24px;margin-bottom:14px;position:relative;overflow:hidden;
+  }
+  .headline .lab{font-size:13px;font-weight:600;color:var(--loss);margin-bottom:4px;display:flex;align-items:center;gap:7px}
+  .headline .lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--loss)}
+  .big{font-size:clamp(34px,6.4vw,52px);font-weight:900;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+  .big .cur{font-size:.5em;font-weight:700;vertical-align:.18em;margin-right:3px;color:var(--muted)}
+  .headline .big{color:var(--loss)}
+  .headline .foot{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  .recover-box{
+    background:var(--recover-soft);border:1px solid #C9E6D8;border-radius:14px;padding:22px 24px;margin-bottom:14px;
+  }
+  .recover-box .lab{font-size:13px;font-weight:600;color:var(--recover);margin-bottom:4px;display:flex;align-items:center;gap:7px}
+  .recover-box .lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--recover)}
+  .recover-box .big{color:var(--recover)}
+  .recover-box .foot{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  /* roi strip */
+  .roi{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    background:var(--ink);border-radius:14px;padding:18px 22px;color:#fff;margin-bottom:16px;
+  }
+  .roi .num{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:#FFB877}
+  .roi .txt{font-size:13px;line-height:1.5;flex:1;min-width:180px;color:#D7DEE3}
+  .roi .txt b{color:#fff;font-weight:700}
+
+  /* mini stats */
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:#FCFAF7;border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+  .stat .k{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .stat .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* split bar */
+  .split{margin:2px 0 20px}
+  .split-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:7px}
+  .bar{height:26px;border-radius:8px;overflow:hidden;display:flex;border:1px solid var(--line);background:#fff}
+  .bar .ota{background:var(--loss);transition:width .25s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;min-width:0}
+  .bar .direct{background:var(--recover);transition:width .25s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;min-width:0}
+  .bar span{white-space:nowrap;padding:0 4px;overflow:hidden}
+
+  .note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.6;border-top:1px dashed var(--line);padding-top:16px}
+  .foot-brand{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+  .foot-brand b{color:var(--brand-deep)}
+
+  /* download / print action */
+  .action{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:26px}
+  .btn-pdf{
+    display:inline-flex;align-items:center;gap:9px;
+    background:linear-gradient(135deg,var(--brand),var(--brand-deep));color:#fff;
+    border:none;border-radius:12px;padding:14px 26px;font-family:inherit;
+    font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(194,78,18,.28);
+    transition:transform .12s ease,box-shadow .12s ease;
+  }
+  .btn-pdf:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(194,78,18,.34)}
+  .btn-pdf:active{transform:translateY(0)}
+  .btn-pdf:focus-visible{outline:3px solid rgba(234,106,30,.4);outline-offset:2px}
+  .btn-pdf svg{width:18px;height:18px}
+  .action .tip{font-size:12px;color:var(--muted);text-align:center}
+
+  .print-date{display:none}
+
+  /* ================= PRINT / PDF EXPORT ================= */
+  @media print{
+    @page{size:A4;margin:14mm 12mm}
+    html,body{background:#fff !important}
+    body{padding:0 !important;font-size:12px}
+    *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+    .wrap{max-width:100%}
+
+    h1{font-size:24px !important;margin:14px 0 6px}
+    .sub{font-size:12px;margin-bottom:16px}
+
+    .grid{grid-template-columns:1fr !important;gap:14px}
+    .panel{box-shadow:none !important;break-inside:avoid;page-break-inside:avoid}
+    .panel-pad{padding:16px 18px}
+
+    /* turn the input panel into a clean parameter summary */
+    input[type=range]{display:none !important}
+    .field{margin-bottom:0;border-bottom:1px solid var(--line);padding:7px 0}
+    .field:last-child{border-bottom:none}
+    .field-top{margin-bottom:0}
+    .panel .hint{margin-bottom:10px}
+
+    .headline,.recover-box,.roi,.stat{break-inside:avoid}
+    .action{display:none !important}
+    .foot-brand{margin-top:16px}
+
+    .print-date{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="logo-dot">虎</div>
+    <div>
+      <div class="brand-name">虎之呼吸科技有限公司</div>
+      <div class="brand-en">BREATH&nbsp;TIGER&nbsp;TECHNICAL</div>
+    </div>
+  </div>
+
+  <div class="print-date" id="print-date"></div>
+
+  <h1>你的房間都住滿了，<br><span class="accent">但利潤被 OTA 抽走了多少？</span></h1>
+  <p class="sub">拉動下方參數，即時看見一年繳給訂房平台的抽成，以及把客人導回官網直訂後能救回的金額。數字為估算，接上 Agoda / Booking 後台真實數據後可再精準化。</p>
+
+  <div class="grid">
+
+    <!-- INPUTS -->
+    <div class="panel panel-pad">
+      <span class="eyebrow">你的旅館現況</span>
+      <h2>調整參數</h2>
+      <p class="hint">依實際情況拖動，右側數字會即時更新。</p>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">房間總數</span><span class="field-val" id="v-rooms">20 <span class="u">間</span></span></div>
+        <input type="range" id="rooms" min="1" max="60" step="1" value="20">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">平均入住率</span><span class="field-val" id="v-occ">85 <span class="u">%</span></span></div>
+        <input type="range" id="occ" min="30" max="100" step="1" value="85">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">平均房價（每晚未稅）</span><span class="field-val" id="v-adr">NT$ 4,415</span></div>
+        <input type="range" id="adr" min="1500" max="9000" step="50" value="4415">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">OTA 訂房佔比</span><span class="field-val" id="v-ota">70 <span class="u">%</span></span></div>
+        <input type="range" id="ota" min="0" max="100" step="1" value="70">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">OTA 平均抽成率</span><span class="field-val" id="v-com">18 <span class="u">%</span></span></div>
+        <input type="range" id="com" min="10" max="30" step="0.5" value="18">
+      </div>
+
+      <div class="field hl">
+        <div class="field-top"><span class="field-label">🎯 目標直訂提升（從 OTA 移轉）</span><span class="field-val" id="v-up">15 <span class="u">個百分點</span></span></div>
+        <input type="range" id="up" min="0" max="40" step="1" value="15">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">我方年度服務費（未稅）</span><span class="field-val" id="v-fee">NT$ 540,000</span></div>
+        <input type="range" id="fee" min="120000" max="1200000" step="30000" value="540000">
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel panel-pad">
+      <span class="eyebrow">試算結果</span>
+      <h2>一年的差距</h2>
+      <p class="hint">現況損失 vs 導入直訂後可回收。</p>
+
+      <div class="headline">
+        <div class="lab">現況：一年繳給 OTA 的抽成</div>
+        <div class="big"><span class="cur">NT$</span><span id="r-loss">—</span></div>
+        <div class="foot" id="r-loss-foot">每月約 NT$ —</div>
+      </div>
+
+      <div class="recover-box">
+        <div class="lab">導入直訂後：一年可回收</div>
+        <div class="big"><span class="cur">NT$</span><span id="r-save">—</span></div>
+        <div class="foot" id="r-save-foot">把 —% 的訂房從 OTA 移回官網直訂</div>
+      </div>
+
+      <div class="split">
+        <div class="split-head"><span>導入後訂房通路佔比</span><span id="split-lab">OTA — % ／ 直訂 — %</span></div>
+        <div class="bar">
+          <div class="ota" id="bar-ota"><span>OTA</span></div>
+          <div class="direct" id="bar-direct"><span>直訂</span></div>
+        </div>
+      </div>
+
+      <div class="roi">
+        <div class="num" id="r-roi">—×</div>
+        <div class="txt" id="r-roi-txt">回收金額是服務費的 — 倍，扣掉服務費後淨賺 <b>NT$ —</b>／年。</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">每月總房晚</div><div class="v" id="s-nights">—</div></div>
+        <div class="stat"><div class="k">每月總營收</div><div class="v" id="s-rev">—</div></div>
+        <div class="stat"><div class="k">每月 OTA 損失</div><div class="v" id="s-mloss">—</div></div>
+      </div>
+
+      <p class="note">※ 抽成率、佔比等為業界常見區間之估算值。實際數字建議接上 Agoda／Booking 後台之訂房量、通路佔比與各房型房價後校正。「直訂提升」指將原本走 OTA 的訂房，移轉至零抽成官網直訂的百分點，回收金額等於這些訂房省下的平台抽成。</p>
+    </div>
+
+  </div>
+
+  <div class="action">
+    <button class="btn-pdf" id="btn-pdf" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      下載 PDF 報告
+    </button>
+    <span class="tip">按下後選擇「另存為 PDF / Save as PDF」即可，slider 會自動收合成參數摘要。</span>
+  </div>
+
+  <div class="foot-brand">整合數位行銷服務 ｜ <b>虎之呼吸科技有限公司</b> ｜ drake@breathtiger.com</div>
+
+</div>
+
+<script>
+(function(){
+  var ids=['rooms','occ','adr','ota','com','up','fee'];
+  var el={}; ids.forEach(function(id){el[id]=document.getElementById(id);});
+
+  function nf(n){return Math.round(n).toLocaleString('en-US');}
+  function money(n){return 'NT$ '+nf(n);}
+  // compact 萬 for big numbers, keeps NT$ prefix handled by caller
+  function big(n){ return nf(n); }
+
+  function calc(){
+    var rooms=+el.rooms.value, occ=+el.occ.value, adr=+el.adr.value,
+        ota=+el.ota.value, com=+el.com.value, up=+el.up.value, fee=+el.fee.value;
+
+    // clamp uplift so we never move more than what's on OTA
+    var upEff=Math.min(up, ota);
+
+    var monthlyNights = rooms*30*(occ/100);
+    var monthlyRev    = monthlyNights*adr;
+    var otaNights     = monthlyNights*(ota/100);
+    var monthlyLoss   = otaNights*adr*(com/100);
+    var yearlyLoss    = monthlyLoss*12;
+
+    var shiftedNights = monthlyNights*(upEff/100);
+    var yearlySave    = shiftedNights*adr*(com/100)*12;
+
+    var roi = fee>0 ? yearlySave/fee : 0;
+    var net = yearlySave - fee;
+
+    // labels for inputs
+    document.getElementById('v-rooms').innerHTML = rooms+' <span class="u">間</span>';
+    document.getElementById('v-occ').innerHTML   = occ+' <span class="u">%</span>';
+    document.getElementById('v-adr').textContent = money(adr);
+    document.getElementById('v-ota').innerHTML   = ota+' <span class="u">%</span>';
+    document.getElementById('v-com').innerHTML   = com+' <span class="u">%</span>';
+    document.getElementById('v-up').innerHTML    = up+' <span class="u">個百分點</span>';
+    document.getElementById('v-fee').textContent = money(fee);
+
+    // results
+    document.getElementById('r-loss').textContent = big(yearlyLoss);
+    document.getElementById('r-loss-foot').textContent = '每月約 '+money(monthlyLoss);
+    document.getElementById('r-save').textContent = big(yearlySave);
+    document.getElementById('r-save-foot').textContent = '把 '+upEff+'% 的訂房從 OTA 移回官網直訂';
+
+    // split bar (after shift)
+    var otaAfter = Math.max(ota-upEff,0);
+    var directAfter = 100-otaAfter;
+    var barOta=document.getElementById('bar-ota'), barDir=document.getElementById('bar-direct');
+    barOta.style.width=otaAfter+'%';
+    barDir.style.width=directAfter+'%';
+    barOta.querySelector('span').textContent = otaAfter>=12 ? 'OTA '+otaAfter+'%' : '';
+    barDir.querySelector('span').textContent = directAfter>=12 ? '直訂 '+directAfter+'%' : '';
+    document.getElementById('split-lab').textContent = 'OTA '+otaAfter+'% ／ 直訂 '+directAfter+'%';
+
+    // roi
+    document.getElementById('r-roi').textContent = (roi>=10? roi.toFixed(0) : roi.toFixed(1))+'×';
+    var netTxt = net>=0
+      ? '回收金額是服務費的 <b>'+(roi>=10?roi.toFixed(0):roi.toFixed(1))+' 倍</b>，扣掉服務費後淨賺 <b>'+money(net)+'</b>／年。'
+      : '目前回收尚未打平服務費，缺口 <b>'+money(Math.abs(net))+'</b>／年，可調高直訂提升目標。';
+    document.getElementById('r-roi-txt').innerHTML = netTxt;
+
+    // mini stats
+    document.getElementById('s-nights').textContent = nf(monthlyNights)+' 晚';
+    document.getElementById('s-rev').textContent    = money(monthlyRev);
+    document.getElementById('s-mloss').textContent  = money(monthlyLoss);
+  }
+
+  ids.forEach(function(id){ el[id].addEventListener('input',calc); });
+  calc();
+
+  // print date (Republic of China calendar, matching the quotation format)
+  var now=new Date();
+  var roc=now.getFullYear()-1911;
+  var mm=('0'+(now.getMonth()+1)).slice(-2), dd=('0'+now.getDate()).slice(-2);
+  document.getElementById('print-date').textContent =
+    '試算日期：中華民國 '+roc+' 年 '+mm+' 月 '+dd+' 日　｜　虎之呼吸科技有限公司';
+
+  // download button -> browser print-to-PDF
+  document.getElementById('btn-pdf').addEventListener('click',function(){ window.print(); });
+})();
+</script>
+</body>
+</html>
